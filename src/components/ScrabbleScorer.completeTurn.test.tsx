@@ -1,11 +1,12 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ScrabbleScorer from './ScrabbleScorer';
 import { loadSavedGames } from '../utils/gameStorage';
 
-jest.mock('../utils/scoring', () => ({
-  ...jest.requireActual('../utils/scoring'),
-  validateWord: jest.fn(async (word: string) => ({ word, valid: true }))
+vi.mock('../utils/scoring', async importActual => ({
+  ...(await importActual<typeof import('../utils/scoring')>()),
+  validateWord: vi.fn(async (word: string) => ({ word, valid: true }))
 }));
 
 const completeTurn = () => screen.getByText('Complete Turn').closest('button')!;

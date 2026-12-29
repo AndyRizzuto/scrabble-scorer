@@ -1,23 +1,24 @@
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import React from 'react';
 import { render, fireEvent, screen, waitFor } from '@testing-library/react';
 import TileGrid from './TileGrid';
 import { validateWord } from '../../utils/scoring';
-jest.mock('../../utils/scoring', () => ({
-  ...jest.requireActual('../../utils/scoring'),
-  validateWord: jest.fn(async (word) => ({ word, valid: true })),
+vi.mock('../../utils/scoring', async importActual => ({
+  ...(await importActual<typeof import('../../utils/scoring')>()),
+  validateWord: vi.fn(async (word) => ({ word, valid: true })),
 }));
 
 describe('TileGrid - Complete Turn Button', () => {
   const baseProps = {
-    onAddWord: jest.fn(),
-    onClear: jest.fn(),
-    onCompleteTurn: jest.fn(),
+    onAddWord: vi.fn(),
+    onClear: vi.fn(),
+    onCompleteTurn: vi.fn(),
     currentTurnWords: [],
     // ...other required props with sensible defaults
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const typeWord = (word: string) =>
@@ -27,7 +28,7 @@ describe('TileGrid - Complete Turn Button', () => {
   const completeBtn = () => screen.getByText(/complete turn/i).closest('button')!;
 
   it('disables Complete Turn if input is not empty and not valid', async () => {
-    (validateWord as jest.Mock).mockImplementation(async (word: string) => ({ word, valid: false }));
+    (validateWord as Mock).mockImplementation(async (word: string) => ({ word, valid: false }));
     render(<TileGrid {...baseProps} currentTurnWords={[{ word: 'CAT', points: 5 }]} />);
     expect(completeBtn().disabled).toBe(false);
     typeWord('ZZZ');
@@ -36,8 +37,8 @@ describe('TileGrid - Complete Turn Button', () => {
   });
 
   it('completes the turn with the current valid word', async () => {
-    (validateWord as jest.Mock).mockImplementation(async (word: string) => ({ word, valid: true }));
-    const onAddWordAndCompleteTurn = jest.fn();
+    (validateWord as Mock).mockImplementation(async (word: string) => ({ word, valid: true }));
+    const onAddWordAndCompleteTurn = vi.fn();
     render(<TileGrid {...baseProps} onAddWordAndCompleteTurn={onAddWordAndCompleteTurn} />);
     typeWord('TEST');
     await waitFor(() => expect(completeBtn().disabled).toBe(false));
@@ -46,7 +47,7 @@ describe('TileGrid - Complete Turn Button', () => {
   });
 
   it('completes turn if input is empty and shelf is not empty', () => {
-    const onCompleteTurn = jest.fn();
+    const onCompleteTurn = vi.fn();
     render(
       <TileGrid
         {...baseProps}

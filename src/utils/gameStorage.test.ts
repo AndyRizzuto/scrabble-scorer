@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSavedGames, saveGames, STORAGE_KEY } from './gameStorage';
 import { Game } from '../types/game';
 
@@ -23,7 +24,7 @@ const wins = { player1: [5], player2: [] };
 
 describe('gameStorage', () => {
   beforeEach(() => localStorage.clear());
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('returns null when nothing has been saved', () => {
     expect(loadSavedGames()).toBeNull();
@@ -57,8 +58,8 @@ describe('gameStorage', () => {
   );
 
   it('keeps the app running when storage is full', () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');
     });
     expect(() => saveGames({ games: [], currentGameId: null, gameWins: wins })).not.toThrow();
