@@ -1,6 +1,7 @@
 import React from 'react';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { render, fireEvent, screen, waitFor } from '@testing-library/react';
 import TileGrid from './TileGrid';
+import { validateWord } from '../../utils/scoring';
 jest.mock('../../utils/scoring', () => ({
   ...jest.requireActual('../../utils/scoring'),
   validateWord: jest.fn(async (word) => ({ word, valid: true })),
@@ -19,49 +20,29 @@ describe('TileGrid - Complete Turn Button', () => {
     jest.clearAllMocks();
   });
 
-  it('disables Complete Turn if input is not empty and not valid', () => {
-    render(
-      <TileGrid
-        {...baseProps}
-        currentTurnWords={[]}
-      />
+  const typeWord = (word: string) =>
+    word.split('').forEach((letter, i) =>
+      fireEvent.change(screen.getAllByRole('textbox')[i], { target: { value: letter } })
     );
-    // Simulate user typing an invalid word
-    const input = screen.getByPlaceholderText(/enter your word/i);
-    fireEvent.change(input, { target: { value: 'zzzzzz' } });
-    // Simulate validation result (invalid)
-    // ...simulate validation logic or mock validationResult
-    // The button should be disabled
-    const completeBtn = screen.getByText(/complete turn/i).closest('button');
-    expect(completeBtn).toBeDisabled();
+  const completeBtn = () => screen.getByText(/complete turn/i).closest('button')!;
+
+  it('disables Complete Turn if input is not empty and not valid', async () => {
+    (validateWord as jest.Mock).mockImplementation(async (word: string) => ({ word, valid: false }));
+    render(<TileGrid {...baseProps} currentTurnWords={[{ word: 'CAT', points: 5 }]} />);
+    expect(completeBtn().disabled).toBe(false);
+    typeWord('ZZZ');
+    await waitFor(() => expect(screen.queryByText('Checking word...')).toBeNull());
+    expect(completeBtn().disabled).toBe(true);
   });
 
-  it('adds current valid word and completes turn', async () => {
-    const onAddWord = jest.fn();
-    const onCompleteTurn = jest.fn();
-    render(
-      <TileGrid
-        {...baseProps}
-        onAddWord={onAddWord}
-        onCompleteTurn={onCompleteTurn}
-      />
-    );
-    // Simulate typing "TEST" into the tile inputs
-    const inputs = screen.getAllByRole('textbox');
-    fireEvent.change(inputs[0], { target: { value: 'T' } });
-    fireEvent.change(inputs[1], { target: { value: 'E' } });
-    fireEvent.change(inputs[2], { target: { value: 'S' } });
-    fireEvent.change(inputs[3], { target: { value: 'T' } });
-
-    // Wait for validation to complete (if needed)
-    await screen.findByText(/complete turn/i);
-
-    // Click Complete Turn
-    const completeBtn = screen.getByText(/complete turn/i).closest('button');
-    fireEvent.click(completeBtn!);
-
-    expect(onAddWord).toHaveBeenCalled();
-    expect(onCompleteTurn).toHaveBeenCalled();
+  it('completes the turn with the current valid word', async () => {
+    (validateWord as jest.Mock).mockImplementation(async (word: string) => ({ word, valid: true }));
+    const onAddWordAndCompleteTurn = jest.fn();
+    render(<TileGrid {...baseProps} onAddWordAndCompleteTurn={onAddWordAndCompleteTurn} />);
+    typeWord('TEST');
+    await waitFor(() => expect(completeBtn().disabled).toBe(false));
+    fireEvent.click(completeBtn());
+    expect(onAddWordAndCompleteTurn).toHaveBeenCalledWith('TEST', 4, expect.objectContaining({ basePoints: 4 }));
   });
 
   it('completes turn if input is empty and shelf is not empty', () => {

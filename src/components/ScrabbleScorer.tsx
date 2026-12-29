@@ -130,8 +130,8 @@ const ScrabbleScorer: React.FC = () => {
     });
   };
 
-  // Always add words to current turn (word shelf approach)
-  const handleAddWord = (word: string, points: number, wordData?: Partial<WordEntry>) => {
+  // The current turn's words and used letters with one more word added
+  const withWord = (word: string, points: number, wordData?: Partial<WordEntry>) => {
     const newWord: WordEntry = {
       word: word.toUpperCase(),
       basePoints: wordData?.basePoints || calculateWordValue(word),
@@ -142,16 +142,16 @@ const ScrabbleScorer: React.FC = () => {
       bingoBonus: wordData?.bingoBonus || false,
       tilesUsed: word.length
     };
-
-    // Track letters used
-    const newUsedLetters = { ...currentGame.usedLetters };
+    const usedLetters = { ...currentGame.usedLetters };
     word.toUpperCase().split('').forEach(letter => {
-      newUsedLetters[letter] = (newUsedLetters[letter] || 0) + 1;
+      usedLetters[letter] = (usedLetters[letter] || 0) + 1;
     });
-    updateCurrentGame({
-      currentTurnWords: [...currentGame.currentTurnWords, newWord],
-      usedLetters: newUsedLetters
-    });
+    return { currentTurnWords: [...currentGame.currentTurnWords, newWord], usedLetters };
+  };
+
+  // Always add words to current turn (word shelf approach)
+  const handleAddWord = (word: string, points: number, wordData?: Partial<WordEntry>) => {
+    updateCurrentGame(withWord(word, points, wordData));
   };
 
   const handleClearTiles = () => {
@@ -224,14 +224,13 @@ const ScrabbleScorer: React.FC = () => {
     }, 50);
   };
 
-  const getTurnTotal = () => {
-    return currentTurnWords.reduce((sum, wordEntry) => sum + wordEntry.finalPoints, 0);
-  };
-
-  const completeTurn = () => {
-    if (currentTurnWords.length === 0) return;
+  const completeTurn = (
+    turnWords: WordEntry[] = currentGame.currentTurnWords,
+    usedLetters: Record<string, number> = currentGame.usedLetters
+  ) => {
+    if (turnWords.length === 0) return;
     
-    const totalPoints = getTurnTotal();
+    const totalPoints = turnWords.reduce((sum, wordEntry) => sum + wordEntry.finalPoints, 0);
     const playerKey = `player${currentPlayer}` as const;
     const turnEndTime = Date.now();
     const turnDuration = currentGame.currentTurnStartTime ? turnEndTime - currentGame.currentTurnStartTime : 0;
@@ -240,7 +239,7 @@ const ScrabbleScorer: React.FC = () => {
     const newHistoryEntries: GameHistoryEntry[] = [];
     
     // Add each word to history
-    currentTurnWords.forEach(wordEntry => {
+    turnWords.forEach(wordEntry => {
       newHistoryEntries.push({
         player: currentPlayer,
         word: wordEntry.word,
@@ -256,10 +255,10 @@ const ScrabbleScorer: React.FC = () => {
     });
 
     // Add turn summary to history if multiple words
-    if (currentTurnWords.length > 1) {
+    if (turnWords.length > 1) {
       newHistoryEntries.push({
         player: currentPlayer,
-        word: `TURN TOTAL (${currentTurnWords.length} words)`,
+        word: `TURN TOTAL (${turnWords.length} words)`,
         points: totalPoints,
         time: new Date().toISOString(),
         isTurnSummary: true,
@@ -279,6 +278,7 @@ const ScrabbleScorer: React.FC = () => {
       },
       gameHistory: [...currentGame.gameHistory, ...newHistoryEntries],
       currentTurnWords: [],
+      usedLetters,
       currentPlayer: currentPlayer === 1 ? 2 : 1
     });
   };
@@ -637,20 +637,10 @@ const ScrabbleScorer: React.FC = () => {
     return { totalWins, currentStreak, hasFlame };
   };
 
-  // Atomic add word and complete turn
+  // Adds the word and completes the turn in one update, so neither is lost
   const handleAddWordAndCompleteTurn = (word: string, points: number, wordData?: Partial<WordEntry>) => {
-    if (word && points > 0 && validationResult?.valid) {
-      handleAddWord(word, points, wordData);
-      setTimeout(() => {
-        completeTurn();
-        handleClearTiles(); // Clear tiles after turn is completed
-      }, 0);
-    } else if (currentTurnWords.length > 0) {
-      completeTurn();
-      setTimeout(() => {
-        handleClearTiles();
-      }, 0);
-    }
+    const turn = withWord(word, points, wordData);
+    completeTurn(turn.currentTurnWords, turn.usedLetters);
   };
 
   return (
@@ -855,7 +845,7 @@ const ScrabbleScorer: React.FC = () => {
                   onWordClick={handleWordClick}
                   restoreToTiles={restoreToTiles}
                   restoreMultipliers={restoreMultipliers || undefined}
-                  onCompleteTurn={completeTurn}
+                  onCompleteTurn={() => completeTurn()}
                   onAddWordAndCompleteTurn={handleAddWordAndCompleteTurn}
                 />
               </>

@@ -230,22 +230,25 @@ const TileGrid: React.FC<TileGridProps> = ({
     onClear();
   };
 
+  const getCurrentWordData = () => {
+    const basePoints = calculateWordValue(currentWord);
+    return {
+      basePoints,
+      bonusPoints: currentPoints - basePoints,
+      bonuses: { letterMultiplier: 1, wordMultiplier },
+      letterMultipliers: multipliers.slice(0, usedTiles),
+      bingoBonus: usedTiles === 7
+    };
+  };
+
   const handleAddWord = () => {
     const word = getCurrentWord();
     const points = calculateCurrentPoints();
-    const basePoints = calculateWordValue(word);
-    const usedTiles = letters.filter(l => l !== '').length;
     const isBingo = usedTiles === 7;
     
     // Only allow adding valid words
     if (word && points > 0 && validationResult?.valid) {
-      onAddWord(word, points, {
-        basePoints,
-        bonusPoints: points - basePoints,
-        bonuses: { letterMultiplier: 1, wordMultiplier },
-        letterMultipliers: multipliers.slice(0, usedTiles),
-        bingoBonus: isBingo
-      });
+      onAddWord(word, points, getCurrentWordData());
       
       // Show success animation
       setSuccessPoints(points);
@@ -259,22 +262,14 @@ const TileGrid: React.FC<TileGridProps> = ({
   // Handler for Complete Turn button
   const handleCompleteTurn = () => {
     const totalPoints = currentTurnWords.reduce((sum, word) => sum + word.points, 0);
-    const currentWordPoints = currentWord && validationResult?.valid ? calculateCurrentPoints() : 0;
     
     if (currentWord && validationResult?.valid) {
-      // If there's a valid word on tiles, add it first then complete
-      handleAddWord();
-      setTimeout(() => {
-        // Show turn completion animation
-        setSuccessPoints(totalPoints + currentWordPoints);
-        setSuccessAnimationType(usedTiles === 7 ? 'bingo' : 'turn-completed');
-        setShowSuccessAnimation(true);
-        
-        // Complete the turn
-        if (onCompleteTurn) {
-          onCompleteTurn();
-        }
-      }, 100);
+      // A valid word on the tiles counts as part of the turn
+      onAddWordAndCompleteTurn?.(currentWord, currentPoints, getCurrentWordData());
+      setSuccessPoints(totalPoints + currentPoints);
+      setSuccessAnimationType(usedTiles === 7 ? 'bingo' : 'turn-completed');
+      setShowSuccessAnimation(true);
+      handleClear();
     } else if (!currentWord && currentTurnWords.length > 0) {
       // No current word, just complete the turn with existing words
       setSuccessPoints(totalPoints);
