@@ -22,6 +22,7 @@ const baseProps = {
   onAddWord: () => alert('Add Word'),
   onClear: () => alert('Clear'),
   onCompleteTurn: () => alert('Complete Turn'),
+  onAddWordAndCompleteTurn: () => alert('Add Word and Complete Turn'),
   currentTurnWords: [],
 };
 

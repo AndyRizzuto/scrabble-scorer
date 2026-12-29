@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Users, BarChart3, RotateCcw, Edit3, ArrowRightLeft, Trophy, CheckCircle } from 'lucide-react';
 import { 
   Player, 
@@ -28,11 +28,13 @@ import ResponsiveTimer from './score/ResponsiveTimer';
 import GameTimer from './timers/GameTimer';
 import TurnTimeAnalytics from './analytics/TurnTimeAnalytics';
 import { DEFAULT_PLAYERS } from '../constants/defaults';
+import { loadSavedGames, saveGames } from '../utils/gameStorage';
 
 const ScrabbleScorer: React.FC = () => {
   // Game management state
-  const [games, setGames] = useState<Game[]>([]);
-  const [currentGameId, setCurrentGameId] = useState<string | null>(null);
+  const [savedGames] = useState(() => loadSavedGames());
+  const [games, setGames] = useState<Game[]>(savedGames?.games ?? []);
+  const [currentGameId, setCurrentGameId] = useState<string | null>(savedGames?.currentGameId ?? null);
   
   // Get current game or create empty structure
   const currentGame = games.find(g => g.id === currentGameId) || {
@@ -58,56 +60,23 @@ const ScrabbleScorer: React.FC = () => {
   const gameHistory = currentGame.gameHistory;
   const currentTurnWords = currentGame.currentTurnWords;
   
-  // Game wins tracking - Preloaded with test data
-  const generateTestData = () => {
-    const now = Date.now();
-    const threeDaysAgo = now - (3 * 24 * 60 * 60 * 1000);
-    const threeWeeksAgo = now - (21 * 24 * 60 * 60 * 1000);
-    
-    // Generate 10 wins for Carla (player2) across 6 random days in last 3 weeks
-    const carlaWins: number[] = [];
-    const daysWithGames: number[] = [];
-    
-    // Pick 6 random days in the last 3 weeks
-    for (let i = 0; i < 6; i++) {
-      const randomDay = Math.floor(Math.random() * 21); // 0-20 days ago
-      const dayTimestamp = now - (randomDay * 24 * 60 * 60 * 1000);
-      daysWithGames.push(dayTimestamp);
-    }
-    
-    // Distribute 10 wins across these 6 days
-    const winsPerDay = [2, 2, 2, 1, 2, 1]; // Adds up to 10
-    daysWithGames.forEach((dayTimestamp, index) => {
-      for (let j = 0; j < winsPerDay[index]; j++) {
-        // Add some random hours/minutes to spread games throughout the day
-        const gameTime = dayTimestamp + (Math.random() * 12 * 60 * 60 * 1000); // Random time within 12 hours
-        carlaWins.push(gameTime);
-      }
-    });
-    
-    // Add 2 wins for Andrew (player1) on different days
-    const andrewWins: number[] = [];
-    // Andrew's first win - 5 days ago
-    const andrewWin1 = now - (5 * 24 * 60 * 60 * 1000) + (Math.random() * 12 * 60 * 60 * 1000);
-    andrewWins.push(andrewWin1);
-    
-    // Andrew's second win - 12 days ago
-    const andrewWin2 = now - (12 * 24 * 60 * 60 * 1000) + (Math.random() * 12 * 60 * 60 * 1000);
-    andrewWins.push(andrewWin2);
-
-    // Use generic player names for test data
-    const player1Name = 'Player 1';
-    const player2Name = 'Player 2';    
-    return {
-      player1: andrewWins.sort((a, b) => a - b), // Player 1 has 2 wins
-      player2: carlaWins.sort((a, b) => a - b) // Sort chronologically
-    };
-  };
-  
+  // Game wins tracking
   const [gameWins, setGameWins] = useState<{
     player1: number[];
     player2: number[];
-  }>(generateTestData());
+  }>(savedGames?.gameWins ?? { player1: [], player2: [] });
+
+  // Save on every change, and again when the app is hidden: an iPad can close
+  // a background app without warning, and the save time keeps the clocks right.
+  useEffect(() => {
+    const save = () => saveGames({ games, currentGameId, gameWins });
+    const saveWhenHidden = () => {
+      if (document.visibilityState === 'hidden') save();
+    };
+    save();
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    return () => document.removeEventListener('visibilitychange', saveWhenHidden);
+  }, [games, currentGameId, gameWins]);
   
   // Current word/points state for display
   const [currentWord, setCurrentWord] = useState('');
@@ -116,8 +85,10 @@ const ScrabbleScorer: React.FC = () => {
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   
   // UI state
-  const [showSetupModal, setShowSetupModal] = useState(true);
-  const [currentPage, setCurrentPage] = useState<'game' | 'score' | 'timeline'>('timeline');
+  const [showSetupModal, setShowSetupModal] = useState(games.length === 0);
+  const [currentPage, setCurrentPage] = useState<'game' | 'score' | 'timeline'>(
+    currentGameId && currentGame.status === 'active' ? 'game' : 'timeline'
+  );
   
   // Handle page changes with game status management
   const handlePageChange = (page: 'game' | 'score' | 'timeline') => {
@@ -159,8 +130,8 @@ const ScrabbleScorer: React.FC = () => {
     });
   };
 
-  // Always add words to current turn (word shelf approach)
-  const handleAddWord = (word: string, points: number, wordData?: Partial<WordEntry>) => {
+  // The current turn's words and used letters with one more word added
+  const withWord = (word: string, points: number, wordData?: Partial<WordEntry>) => {
     const newWord: WordEntry = {
       word: word.toUpperCase(),
       basePoints: wordData?.basePoints || calculateWordValue(word),
@@ -171,16 +142,16 @@ const ScrabbleScorer: React.FC = () => {
       bingoBonus: wordData?.bingoBonus || false,
       tilesUsed: word.length
     };
-
-    // Track letters used
-    const newUsedLetters = { ...currentGame.usedLetters };
+    const usedLetters = { ...currentGame.usedLetters };
     word.toUpperCase().split('').forEach(letter => {
-      newUsedLetters[letter] = (newUsedLetters[letter] || 0) + 1;
+      usedLetters[letter] = (usedLetters[letter] || 0) + 1;
     });
-    updateCurrentGame({
-      currentTurnWords: [...currentGame.currentTurnWords, newWord],
-      usedLetters: newUsedLetters
-    });
+    return { currentTurnWords: [...currentGame.currentTurnWords, newWord], usedLetters };
+  };
+
+  // Always add words to current turn (word shelf approach)
+  const handleAddWord = (word: string, points: number, wordData?: Partial<WordEntry>) => {
+    updateCurrentGame(withWord(word, points, wordData));
   };
 
   const handleClearTiles = () => {
@@ -253,14 +224,13 @@ const ScrabbleScorer: React.FC = () => {
     }, 50);
   };
 
-  const getTurnTotal = () => {
-    return currentTurnWords.reduce((sum, wordEntry) => sum + wordEntry.finalPoints, 0);
-  };
-
-  const completeTurn = () => {
-    if (currentTurnWords.length === 0) return;
+  const completeTurn = (
+    turnWords: WordEntry[] = currentGame.currentTurnWords,
+    usedLetters: Record<string, number> = currentGame.usedLetters
+  ) => {
+    if (turnWords.length === 0) return;
     
-    const totalPoints = getTurnTotal();
+    const totalPoints = turnWords.reduce((sum, wordEntry) => sum + wordEntry.finalPoints, 0);
     const playerKey = `player${currentPlayer}` as const;
     const turnEndTime = Date.now();
     const turnDuration = currentGame.currentTurnStartTime ? turnEndTime - currentGame.currentTurnStartTime : 0;
@@ -269,7 +239,7 @@ const ScrabbleScorer: React.FC = () => {
     const newHistoryEntries: GameHistoryEntry[] = [];
     
     // Add each word to history
-    currentTurnWords.forEach(wordEntry => {
+    turnWords.forEach(wordEntry => {
       newHistoryEntries.push({
         player: currentPlayer,
         word: wordEntry.word,
@@ -285,10 +255,10 @@ const ScrabbleScorer: React.FC = () => {
     });
 
     // Add turn summary to history if multiple words
-    if (currentTurnWords.length > 1) {
+    if (turnWords.length > 1) {
       newHistoryEntries.push({
         player: currentPlayer,
-        word: `TURN TOTAL (${currentTurnWords.length} words)`,
+        word: `TURN TOTAL (${turnWords.length} words)`,
         points: totalPoints,
         time: new Date().toISOString(),
         isTurnSummary: true,
@@ -308,6 +278,7 @@ const ScrabbleScorer: React.FC = () => {
       },
       gameHistory: [...currentGame.gameHistory, ...newHistoryEntries],
       currentTurnWords: [],
+      usedLetters,
       currentPlayer: currentPlayer === 1 ? 2 : 1
     });
   };
@@ -606,7 +577,7 @@ const ScrabbleScorer: React.FC = () => {
     return Date.now() - game.startTime;
   };
 
-  const hasExistingGames = gameWins.player1.length > 0 || gameWins.player2.length > 0;
+  const hasExistingGames = games.length > 0 || gameWins.player1.length > 0 || gameWins.player2.length > 0;
   const hasCurrentGame = currentGameId && games.some(g => g.id === currentGameId);
   const isCurrentGameFinal = currentGame.status === 'final';
 
@@ -666,20 +637,10 @@ const ScrabbleScorer: React.FC = () => {
     return { totalWins, currentStreak, hasFlame };
   };
 
-  // Atomic add word and complete turn
+  // Adds the word and completes the turn in one update, so neither is lost
   const handleAddWordAndCompleteTurn = (word: string, points: number, wordData?: Partial<WordEntry>) => {
-    if (word && points > 0 && validationResult?.valid) {
-      handleAddWord(word, points, wordData);
-      setTimeout(() => {
-        completeTurn();
-        handleClearTiles(); // Clear tiles after turn is completed
-      }, 0);
-    } else if (currentTurnWords.length > 0) {
-      completeTurn();
-      setTimeout(() => {
-        handleClearTiles();
-      }, 0);
-    }
+    const turn = withWord(word, points, wordData);
+    completeTurn(turn.currentTurnWords, turn.usedLetters);
   };
 
   return (
@@ -884,7 +845,7 @@ const ScrabbleScorer: React.FC = () => {
                   onWordClick={handleWordClick}
                   restoreToTiles={restoreToTiles}
                   restoreMultipliers={restoreMultipliers || undefined}
-                  onCompleteTurn={completeTurn}
+                  onCompleteTurn={() => completeTurn()}
                   onAddWordAndCompleteTurn={handleAddWordAndCompleteTurn}
                 />
               </>

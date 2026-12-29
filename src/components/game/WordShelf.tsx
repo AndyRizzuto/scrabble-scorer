@@ -63,15 +63,28 @@ const WordShelf: React.FC<WordShelfProps> = ({
     return currentTurnWords.reduce((sum, word) => sum + word.points, 0);
   };
 
+  // Clickable only when there's a valid word on the tiles
+  const addWordButton = currentWordInfo && currentWordInfo.isValid && currentWordInfo.word && onAddWord ? (
+      <button
+        onClick={onAddWord}
+        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        title={`Add "${currentWordInfo.word.toUpperCase()}" (+${currentWordInfo.points} pts)`}
+      >
+        <PlusCircle className="w-4 h-4" />
+        <span className="font-medium">Add Word</span>
+      </button>
+    ) : (
+      <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-500 rounded-lg">
+        <PlusCircle className="w-4 h-4" />
+        <span className="font-medium">Add Word</span>
+      </div>
+    );
+
   if (currentTurnWords.length === 0) {
     return (
       <div className={`bg-gray-50 border border-gray-200 rounded-xl p-4 transition-all duration-300 ${className}`}>
         <div className="flex items-center justify-between mb-4">
-          {/* Add Word Button - disabled state */}
-          <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-500 rounded-lg">
-            <PlusCircle className="w-4 h-4" />
-            <span className="font-medium">Add Word</span>
-          </div>
+          {addWordButton}
           
           <div className="text-right">
             <div className="text-lg font-bold text-gray-400">+0</div>
@@ -95,22 +108,7 @@ const WordShelf: React.FC<WordShelfProps> = ({
     <div className={`bg-white border border-gray-200 rounded-xl p-4 shadow-sm transition-all duration-300 ${className}`}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        {/* Add Word Button - appears when there's a valid current word */}
-        {currentWordInfo && currentWordInfo.isValid && currentWordInfo.word && onAddWord ? (
-          <button
-            onClick={onAddWord}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            title={`Add "${currentWordInfo.word.toUpperCase()}" (+${currentWordInfo.points} pts)`}
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span className="font-medium">Add Word</span>
-          </button>
-        ) : (
-          <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-500 rounded-lg">
-            <PlusCircle className="w-4 h-4" />
-            <span className="font-medium">Add Word</span>
-          </div>
-        )}
+        {addWordButton}
         
         <div className="text-right">
           <div className="text-lg font-bold text-blue-600">+{getTotalPoints()}</div>

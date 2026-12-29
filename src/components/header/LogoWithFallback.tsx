@@ -6,7 +6,7 @@ const LogoWithFallback: React.FC = () => {
     <span className="text-2xl sm:text-4xl font-extrabold tracking-tight text-blue-700 drop-shadow-lg">SKOREBORED</span>
   ) : (
     <img
-      src="/logo.svg"
+      src="logo.svg"
       alt="SKOREBORED"
       className="h-16 sm:h-24 w-auto max-w-xs mx-auto drop-shadow-xl"
       style={{ minHeight: 48 }}
