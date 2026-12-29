@@ -10,19 +10,9 @@ A modern, user-friendly Scrabble scorekeeping app with a focus on clarity, speed
 - Responsive design and mobile-friendly
 - Built with React, TypeScript, Vite, and Tailwind CSS
 
-## Storybook
-- All major UI components have Storybook stories, including header and game management components.
-- Stories include edge cases, actions, and autodocs for prop tables.
-- RecentPlays story is fully polished with controls and actions.
-- Controls checklist is in progress for all components—contributions welcome!
-- To run Storybook:
-  ```sh
-  npm run storybook
-  ```
-
 ## Automated Tests
-- Automated tests cover all major game logic and UI flows.
-- Tests are stable and ready for CI integration.
+- Automated tests cover saved games, completing turns and word entry.
+- Run them with `npm test` (Vitest).
 
 ## Code Quality & Refactoring
 - Unused components (MultiWordTurn, WordInput) have been removed from the main app.
@@ -30,7 +20,6 @@ A modern, user-friendly Scrabble scorekeeping app with a focus on clarity, speed
 
 ## Contributing
 - See the roadmap for current priorities and open tasks.
-- Please help expand Storybook controls and polish stories for all components.
 - Open issues for bugs, feature requests, or questions.
 
 ## Roadmap

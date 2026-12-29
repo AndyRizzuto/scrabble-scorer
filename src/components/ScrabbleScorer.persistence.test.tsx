@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ScrabbleScorer from './ScrabbleScorer';
@@ -37,8 +38,8 @@ describe('ScrabbleScorer saved games', () => {
     render(<ScrabbleScorer />);
     startGame('Zelda');
     const later = Date.now() + 60_000;
-    const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
-    const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     fireEvent(document, new Event('visibilitychange'));
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).savedAt).toBe(later);
     clock.mockRestore();

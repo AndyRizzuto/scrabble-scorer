@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run build` - Build for production (outputs to `dist/`)
 - `npm run preview` - Preview production build
 - `npm start` - Alias for `npm run dev`
+- `npm test` - Run the tests with Vitest
 
 ### CSS/Styling Issues
 This project uses **Tailwind CSS v3.4.x** (not v4). If CSS styles aren't being applied:
@@ -38,7 +39,6 @@ This codebase was refactored from a monolithic 900-line component into a modular
 - `/src/components/score/` - Scoring and display components
 - `/src/components/tiles/` - Tile input and bag components
 - `/src/components/header/` - Navigation and header components
-- `/src/components/stories/` - Storybook stories for all components
 
 ### Key Data Flow Patterns
 1. **State Management**: All game state lives in `ScrabbleScorer`, passed down via props
@@ -92,7 +92,6 @@ Comprehensive TypeScript interfaces in `src/types/game.ts`:
   - `/score/` - Scoring display and timer components  
   - `/tiles/` - Tile input, bag, and grid components
   - `/header/` - Navigation and branding components
-  - `/stories/` - Storybook stories for all components
   - Each folder includes `index.ts` barrel exports
 - `/src/types/` - TypeScript interfaces and type definitions  
 - `/src/utils/` - Pure business logic functions
@@ -100,6 +99,4 @@ Comprehensive TypeScript interfaces in `src/types/game.ts`:
 - Root level - Configuration files, entry points, legacy code
 
 ## Development & Testing
-- **Storybook**: All major components have stories with controls and actions
-- **Testing**: Automated tests cover game logic and UI flows, ready for CI
-- **Component Stories**: RecentPlays fully polished, controls checklist in progress for others
+- **Testing**: Vitest with Testing Library; test files sit next to the code they cover
