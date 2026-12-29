@@ -11,12 +11,12 @@ export default defineConfig({
     // Updates download in the background and apply the next time the app opens
     registerType: 'autoUpdate',
     injectRegister: 'script-defer',
-    workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'], globIgnores: ['404.html'] },
+    workbox: { globPatterns: ['**/*.{js,css,html,svg,png,txt}'], globIgnores: ['404.html'] },
     manifest: {
       id: '/scrabble-scorer/',
       name: 'SKOREBORED',
       short_name: 'SKOREBORED',
-      description: 'Scrabble scorekeeping for two players',
+      description: 'Check Scrabble words at the table',
       display: 'standalone',
       background_color: '#eff6ff',
       theme_color: '#2c3e50',
