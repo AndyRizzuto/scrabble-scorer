@@ -1,27 +1,17 @@
-# Scrabble Scorer
+# SKOREBORED
 
-A modern, user-friendly Scrabble scorekeeping app with a focus on clarity, speed, and beautiful UI.
+A referee that sits beside the Scrabble board. Type a word and it says whether it's playable, even offline. Score is kept on paper, on purpose.
 
-## Key Features
-- Fast, keyboard-driven scoring for two players
-- Multi-word turns, shelf, and undo support
-- Timeline/history with win stats and game details
-- Score sheet with clear, readable layout
-- Responsive design and mobile-friendly
-- Built with React, TypeScript, Vite, and Tailwind CSS
+- **Live app:** https://andyrizzuto.github.io/scrabble-scorer/ (on an iPad: Safari, Share, Add to Home Screen)
+- **Final say:** the official dictionary is https://scrabble.merriam.com/. Every answer links to it.
+- **Built with** React, TypeScript, Vite and Tailwind CSS
 
-## Automated Tests
-- Automated tests cover saved games, completing turns and word entry.
-- Run them with `npm test` (Vitest).
+## Word list
+`public/words.txt` is ENABLE, a public-domain list of about 173,000 words. It's older than the official dictionary, so `src/utils/dictionary.ts` adds some newer words. Don't copy in words from Merriam-Webster or NASPA lists, which are copyrighted.
 
-## Code Quality & Refactoring
-- Unused components (MultiWordTurn, WordInput) have been removed from the main app.
-- Refactor plan in place to extract custom hooks from TileGrid and Timeline for maintainability.
+## Development
+- `npm run dev` starts the app
+- `npm test` runs the tests
+- `npm run build` builds it; merging to `main` deploys it
 
-## Contributing
-- See the roadmap for current priorities and open tasks.
-- Open issues for bugs, feature requests, or questions.
-
-## Roadmap
-See [docs/roadmap.md](docs/roadmap.md) for detailed sprints, themes, and next steps.
-
+See [docs/roadmap.md](docs/roadmap.md) for what's next.
