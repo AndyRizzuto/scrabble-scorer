@@ -29,7 +29,6 @@ const WordChecker: React.FC = () => {
   useEffect(load, [load]);
 
   useEffect(() => {
-    setPaused(false);
     const timer = setTimeout(() => setPaused(true), TYPING_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [text]);
@@ -38,6 +37,7 @@ const WordChecker: React.FC = () => {
   const updateText = (value: string) => {
     setText(value);
     setPlay(parsePlay(value));
+    setPaused(false);
   };
 
   const clear = () => {
@@ -90,7 +90,7 @@ const WordChecker: React.FC = () => {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="done"
-          className={`min-w-0 flex-1 px-5 py-4 ${text.trim().includes(' ') ? 'text-xl' : 'text-3xl sm:text-5xl font-bold tracking-widest uppercase placeholder:normal-case'} rounded-xl border-2 border-gray-300 focus:border-blue-500 focus:outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400`}
+          className={`min-w-0 flex-1 px-5 py-4 ${/[^a-z]/i.test(text.trim()) ? 'text-xl' : 'text-3xl sm:text-5xl font-bold tracking-widest uppercase placeholder:normal-case'} rounded-xl border-2 border-gray-300 focus:border-blue-500 focus:outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400`}
         />
         <button onClick={clear} className="px-6 rounded-xl bg-gray-200 text-gray-800 text-xl font-medium active:bg-gray-300">
           Clear
@@ -109,6 +109,8 @@ const WordChecker: React.FC = () => {
             Or tap the microphone on your keyboard and say
             <br />
             “Play dog, D is double letter”
+            <br />
+            Or type do(x3)g for a triple O, dog x3 for a triple word
           </p>
         )}
         {verdict === 'yes' && (

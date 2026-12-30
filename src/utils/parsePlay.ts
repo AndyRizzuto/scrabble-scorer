@@ -1,4 +1,5 @@
 // Turns typed or dictated text such as "Play dog, D is double letter" into a play.
+// Also reads shorthand: "do(x3)g" is a triple O, and "dog x3" is a triple word.
 
 export interface Play {
   word: string;
@@ -39,6 +40,49 @@ const tokenize = (text: string) =>
     .split(/\s+/)
     .filter(Boolean);
 
+// "(x3)", "(3)", "(3x)" or a bare "x3". The bracket may not be closed yet.
+const MARK = String.raw`\(x?\d+x?\)?|x\d+`;
+
+// Takes the shorthand out of the text, leaving words the rest of the parser understands
+const readShorthand = (text: string) => {
+  let wordMultiplier = 1;
+  let invalid = false;
+  let marked: { word: string; letterMultipliers: number[] } | null = null;
+
+  const rest = text
+    .toLowerCase()
+    .replace(/[×*]/g, 'x')
+    .replace(/(^|[^a-z])\(([a-z]+)\)/g, '$1$2 ') // "(dog)x3"
+    .replace(/([a-z])\(x?$/, '$1') // still typing "(x3)"
+    // After a space it's for the whole word
+    .replace(/(?:^|\s)(?:\(?x ?(\d+)\)*|\(?(\d+)x\)*)(?![a-z\d])/g, (_, a, b) => {
+      const multiplier = Number(a ?? b);
+      if (multiplier >= 1 && multiplier <= 3) wordMultiplier *= multiplier;
+      else invalid = true;
+      return ' ';
+    })
+    // Attached to a letter it's for that letter
+    .replace(/[^\s,]+/g, chunk => {
+      if (marked || !new RegExp(`[a-z](?:${MARK})`).test(chunk)) return chunk;
+      let word = '';
+      const letterMultipliers: number[] = [];
+      for (const [part] of chunk.matchAll(new RegExp(`${MARK}|[a-z]`, 'g'))) {
+        if (/^[a-z]$/.test(part)) {
+          word += part;
+          letterMultipliers.push(1);
+          continue;
+        }
+        const multiplier = Number(part.replace(/\D/g, ''));
+        if (word && multiplier <= 3) letterMultipliers[word.length - 1] = multiplier;
+        else invalid = true;
+      }
+      marked = { word, letterMultipliers };
+      return word;
+    });
+
+  return { rest, wordMultiplier, invalid, marked: marked as { word: string; letterMultipliers: number[] } | null };
+};
+
 // How many letters are spelled out from `start`, as in "Q I"
 const spelledLength = (tokens: string[], start: number) => {
   let end = start;
@@ -63,14 +107,17 @@ const findWord = (tokens: string[]) => {
 };
 
 export const parsePlay = (text: string): Play => {
-  const tokens = tokenize(text);
+  const shorthand = readShorthand(text);
+  const tokens = tokenize(shorthand.rest);
   while (tokens[0] === ',') tokens.shift();
   const { word, end } = findWord(tokens);
   const rest = tokens.slice(end).filter(token => token !== ',');
 
-  const letterMultipliers = new Array(word.length).fill(1);
-  let wordMultiplier = 1;
-  let missed = false;
+  const { marked } = shorthand;
+  const marksFit = marked?.word === word;
+  const letterMultipliers: number[] = marked && marksFit ? [...marked.letterMultipliers] : new Array(word.length).fill(1);
+  let wordMultiplier = shorthand.wordMultiplier;
+  let missed = shorthand.invalid || (marked !== null && !marksFit);
   const usedTokens = new Set<number>();
   const usedLetters = new Set<number>();
 

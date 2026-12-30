@@ -90,3 +90,40 @@ describe('parsePlay: bonuses', () => {
     expect(parsePlay('dog, double letter').missed).toBe(true);
   });
 });
+
+describe('parsePlay: typed shorthand', () => {
+  it.each([
+    ['wo(x3)rd(x2)', 'WORD', [1, 3, 1, 2], 1],
+    ['word x3', 'WORD', [1, 1, 1, 1], 3],
+    ['(word x3)', 'WORD', [1, 1, 1, 1], 3],
+    ['(word) x2', 'WORD', [1, 1, 1, 1], 2],
+    ['(word)x2', 'WORD', [1, 1, 1, 1], 2],
+    ['word (x2)', 'WORD', [1, 1, 1, 1], 2],
+    ['word x2 x2', 'WORD', [1, 1, 1, 1], 4],
+    ['(wo(x3)rd(x2) x3)', 'WORD', [1, 3, 1, 2], 3],
+    ['WO(X3)RD(X2) X2', 'WORD', [1, 3, 1, 2], 2],
+    ['wox3rdx2', 'WORD', [1, 3, 1, 2], 1],
+    ['wo(3)rd(2x)', 'WORD', [1, 3, 1, 2], 1],
+    ['wo(×3)rd*2', 'WORD', [1, 3, 1, 2], 1],
+    ['fox(x3)', 'FOX', [1, 1, 3], 1],
+    ['fox x3', 'FOX', [1, 1, 1], 3],
+    ['do(x0)g', 'DOG', [1, 0, 1], 1],
+    ['play do(x3)g, triple word', 'DOG', [1, 3, 1], 3],
+    ['do(x3)g, D is double letter', 'DOG', [2, 3, 1], 1]
+  ])('%s', (text, word, letterMultipliers, wordMultiplier) =>
+    expect(parsePlay(text)).toMatchObject({ word, letterMultipliers, wordMultiplier, missed: false })
+  );
+
+  it('never reads a half-typed multiplier as letters', () => {
+    for (const text of ['bo(', 'bo(x', 'bo(x3', 'bo(x3)']) expect(word(text)).toBe('BO');
+  });
+
+  it('admits when a multiplier makes no sense', () => {
+    expect(parsePlay('do(x9)g')).toMatchObject({ word: 'DOG', letterMultipliers: [1, 1, 1], missed: true });
+    expect(parsePlay('dog x9')).toMatchObject({ word: 'DOG', wordMultiplier: 1, missed: true });
+  });
+
+  it('leaves "all 7 tiles" alone', () => {
+    expect(parsePlay('quizzed x2 all 7 tiles')).toMatchObject({ word: 'QUIZZED', wordMultiplier: 2, bingo: true, missed: false });
+  });
+});
