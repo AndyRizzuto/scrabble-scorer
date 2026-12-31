@@ -166,7 +166,7 @@ describe('WordChecker', () => {
     fireEvent.click(await screen.findByLabelText('D, no bonus'));
     fireEvent.click(screen.getByLabelText('What you can say'));
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText('“Play dogs, plus sat”')).toBeTruthy();
+    expect(screen.getByText('“Play dogs and sat”')).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(box.value).toBe('dog');

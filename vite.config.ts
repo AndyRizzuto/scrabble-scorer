@@ -1,11 +1,22 @@
 /// <reference types="vitest/config" />
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const commit = () => {
+  try {
+    return execSync('git rev-parse --short=7 HEAD').toString().trim();
+  } catch {
+    return 'unknown';
+  }
+};
+
 // https://vitejs.dev/config/
 export default defineConfig({
   base: '/scrabble-scorer/',
+  // Shown by src/components/Version.tsx
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()), __COMMIT__: JSON.stringify(commit()) },
   // Set base for GitHub Pages deployment
   plugins: [react(), VitePWA({
     // Updates download in the background, then src/utils/appUpdate.ts reloads the app when it's idle

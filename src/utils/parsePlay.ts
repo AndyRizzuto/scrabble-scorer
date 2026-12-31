@@ -195,26 +195,64 @@ const BONUS_NEXT = new RegExp(
     ')'
 );
 
-// What can follow PLUS when it's the word being played, as in "play plus, P is double letter"
-const isPlusTheWord = (after: string) => {
+// What can follow PLUS or AND when it's the word being played, as in "play plus, P is double letter"
+const isTheWord = (after: string) => {
   const next = after.trimStart();
-  return !/^[\s.?!]*[a-z(]/.test(next) || AFTER_WORD.has(next.match(/^[a-z]+/)?.[0] ?? '') || BONUS_NEXT.test(next) || /^\(?x ?\d/.test(next);
+  return (
+    !/^[\s.?!]*[a-z(]/.test(next) ||
+    /^(?:plus|and)\b/.test(next) ||
+    AFTER_WORD.has(next.match(/^[a-z]+/)?.[0] ?? '') ||
+    BONUS_NEXT.test(next) ||
+    /^\(?x ?\d/.test(next)
+  );
 };
 
-// One play can make several words: "dogs + sat" or "play dogs, plus sat"
+// With no word after it, as in "dogs plus", PLUS or AND is itself being played
+const NO_WORD_NEXT = /^[\s,.?!]*(?:\+|\(?x ?\d|$)/;
+
+// "and it's a triple word", "and the S" or "and second O" carries on with the bonuses
+const MORE_BONUS = new RegExp(
+  "^[\\s,]*(?:(?:it's|its|it|is|on|gets|has|with|also|the|a|an) )*(?:" +
+    [
+      '(?:double|triple) (?:letter|word)s?\\b',
+      `(?:${Object.keys(ORDINALS).join('|')}) ${LETTER_NAME}\\b`,
+      'the [a-z]\\b'
+    ].join('|') +
+    ')'
+);
+
+// "D and S are double letters" lists letters, but "dogs and sat" is two words
+const joinsBonuses = (before: string, after: string) => {
+  if (BONUS_NEXT.test(after) || MORE_BONUS.test(after) || /^[\s,]*bingo\b/.test(after)) return true;
+
+  const said = tokenize(before).filter(token => token !== ',');
+  const next = tokenize(after).filter(token => token !== ',');
+  const isBonus = (token: string) => token in MULTIPLIERS || token === 'blank';
+  const hasBonus = said.some(isBonus);
+  // A letter by itself, unless it's the start of a word still being typed
+  if (/^[a-z]$/.test(next[0] ?? '')) return spelledLength(next, 0) < 2 && (hasBonus || next.length > 1);
+  // TEA is a letter in "double letter on see and tea"
+  const afterLetter = said.length > findWord(said).end && toLetter(said[said.length - 1]) !== undefined;
+  return afterLetter && toLetter(next[0]) !== undefined && (hasBonus || isBonus(next[1] ?? ''));
+};
+
+// One play can make several words: "dogs + sat", "play dogs, plus sat" or "dogs and sat"
 export const parsePlays = (text: string): Play[] => {
   const segments = [''];
-  const lower = text.toLowerCase();
+  const lower = text.toLowerCase().replace(/’/g, "'");
   let from = 0;
-  for (const match of lower.matchAll(/\+|\bplus\b/g)) {
+  for (const match of lower.matchAll(/\+|\b(?:plus|and)\b/g)) {
+    const [joiner] = match;
     const last = segments.length - 1;
-    const after = lower.slice(match.index + match[0].length);
+    const after = lower.slice(match.index + joiner.length);
     segments[last] += lower.slice(from, match.index);
-    from = match.index + match[0].length;
+    from = match.index + joiner.length;
 
-    const spoken = match[0] === 'plus';
+    const spoken = joiner !== '+';
     const hasWord = tokenize(segments[last]).some(token => token !== ',' && !LEAD_INS.has(token));
-    if (spoken && !hasWord && isPlusTheWord(after)) segments[last] += 'plus';
+    if (spoken && !hasWord && isTheWord(after)) segments[last] += joiner;
+    else if (spoken && hasWord && NO_WORD_NEXT.test(after)) segments.push(joiner);
+    else if (joiner === 'and' && hasWord && joinsBonuses(segments[last], after)) segments[last] += joiner;
     else if (hasWord && (BONUS_NEXT.test(after) || (spoken && /^[\s,]*bingo\b/.test(after)))) segments[last] += ' , ';
     else segments.push('');
   }

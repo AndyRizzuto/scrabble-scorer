@@ -142,7 +142,18 @@ describe('parsePlays: several words', () => {
     ['dogs + plus sat', ['DOGS', 'SAT']],
     ['plus sat', ['SAT']],
     ['dogs +', ['DOGS']],
-    ['dogs plus', ['DOGS']],
+    ['dogs and sat', ['DOGS', 'SAT']],
+    ['Play dogs, and sat.', ['DOGS', 'SAT']],
+    ['dogs and sat and at', ['DOGS', 'SAT', 'AT']],
+    ['dogs and q i', ['DOGS', 'QI']],
+    ['dogs and tea', ['DOGS', 'TEA']],
+    ['be and tea', ['BE', 'TEA']],
+    ['dogs and the', ['DOGS', 'THE']],
+    ['dogs and blank', ['DOGS', 'BLANK']],
+    ['dogs and plus sat', ['DOGS', 'SAT']],
+    ['dogs and s', ['DOGS', 'S']],
+    ['and sat', ['SAT']],
+    ['sand', ['SAND']],
     ['+ sat', ['SAT']],
     ['dogs + + sat', ['DOGS', 'SAT']],
     ['surplus', ['SURPLUS']],
@@ -156,8 +167,19 @@ describe('parsePlays: several words', () => {
     ['play plus, P is double letter', ['PLUS']],
     ['plus x2', ['PLUS']],
     ['plus + sat', ['PLUS', 'SAT']],
-    ['dogs plus plus', ['DOGS', 'PLUS']]
-  ])('keeps PLUS as a word: %s', (text, expected) => expect(words(text)).toEqual(expected));
+    ['dogs plus plus', ['DOGS', 'PLUS']],
+    ['dogs plus', ['DOGS', 'PLUS']],
+    ['Play dogs. Plus.', ['DOGS', 'PLUS']],
+    ['dogs and plus', ['DOGS', 'PLUS']],
+    ['dogs plus + sat', ['DOGS', 'PLUS', 'SAT']],
+    ['plus and minus', ['PLUS', 'MINUS']],
+    ['and', ['AND']],
+    ['Play and', ['AND']],
+    ['play and, A is double letter', ['AND']],
+    ['and x2', ['AND']],
+    ['dogs plus and', ['DOGS', 'AND']],
+    ['dogs and', ['DOGS', 'AND']]
+  ])('keeps PLUS and AND as words: %s', (text, expected) => expect(words(text)).toEqual(expected));
 
   it('gives each word its own bonuses', () => {
     expect(parsePlays('play dogs, S is double letter, plus sat, S is double letter, triple word')).toMatchObject([
@@ -179,6 +201,36 @@ describe('parsePlays: several words', () => {
     ]);
     expect(parsePlays('dog + a double word')).toMatchObject([{ word: 'DOG', wordMultiplier: 2 }]);
     expect(parsePlays('quizzed plus bingo')).toMatchObject([{ word: 'QUIZZED', bingo: true }]);
+  });
+});
+
+describe('parsePlays: "and" inside a bonus', () => {
+  it.each([
+    ['dogs, D and S are double letters', 'DOGS', [2, 1, 1, 2], 1],
+    ['dogs double letter on D and S', 'DOGS', [2, 1, 1, 2], 1],
+    ['dogs double letter on D and the S', 'DOGS', [2, 1, 1, 1], 1],
+    ['dogs, D is double letter and S is triple letter', 'DOGS', [2, 1, 1, 3], 1],
+    ['dogs, D is double and S triple', 'DOGS', [2, 1, 1, 3], 1],
+    ['cat double letter on see and tea', 'CAT', [2, 1, 2], 1],
+    ['cat, see and tea are double letters', 'CAT', [2, 1, 2], 1],
+    ['web, B and double u are double letters', 'WEB', [2, 1, 2], 1],
+    ['book, first O is double letter and second O is triple letter', 'BOOK', [1, 2, 3, 1], 1],
+    ['car double letter on C and a triple word', 'CAR', [2, 1, 1], 3],
+    ["dog, D is double letter and it's a triple word", 'DOG', [2, 1, 1], 3]
+  ])('%s', (text, word, letterMultipliers, wordMultiplier) =>
+    expect(parsePlays(text)).toMatchObject([{ word, letterMultipliers, wordMultiplier }])
+  );
+
+  it('still starts a new word after a bonus', () => {
+    expect(parsePlays('dogs, S is double letter, and sat, triple word')).toMatchObject([
+      { word: 'DOGS', letterMultipliers: [1, 1, 1, 2], wordMultiplier: 1, missed: false },
+      { word: 'SAT', letterMultipliers: [1, 1, 1], wordMultiplier: 3, missed: false }
+    ]);
+    expect(parsePlays('dogs double letter on D and sat')).toMatchObject([
+      { word: 'DOGS', letterMultipliers: [2, 1, 1, 1] },
+      { word: 'SAT' }
+    ]);
+    expect(parsePlays('quizzed and bingo')).toMatchObject([{ word: 'QUIZZED', bingo: true }]);
   });
 });
 

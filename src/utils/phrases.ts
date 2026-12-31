@@ -14,7 +14,7 @@ export const PHRASES: Example[] = [
   { label: 'Word bonus', say: 'Play dog, triple word', means: [{ word: 'DOG', wordMultiplier: 3 }] },
   { label: 'Blank tile', say: 'Play dog, G is blank', means: [{ word: 'DOG', letterMultipliers: [1, 1, 0] }] },
   { label: 'All 7 tiles', say: 'Play quizzed, bingo', means: [{ word: 'QUIZZED', bingo: true }] },
-  { label: 'Several words', say: 'Play dogs, plus sat', means: [{ word: 'DOGS' }, { word: 'SAT' }] }
+  { label: 'Several words', say: 'Play dogs and sat', means: [{ word: 'DOGS' }, { word: 'SAT' }] }
 ];
 
 export const SHORTHAND: Example[] = [

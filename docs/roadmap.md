@@ -12,7 +12,7 @@
 - [x] Bonus squares, blanks and words longer than 7 letters
 - [x] A +50 button for using all seven tiles (a 7-letter word isn't always a bingo)
 - [x] Typed shorthand: `wo(x3)rd(x2)` for letters, `word x3` for the word
-- [x] Add up several words made in one play: `dogs + sat`, or say "plus"
+- [x] Add up several words made in one play: `dogs + sat`, or say "plus" or "and"
 
 ## 3. Say the play
 - [x] Understand "play dog, D is double letter"
