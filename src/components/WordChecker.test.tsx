@@ -41,9 +41,46 @@ describe('WordChecker', () => {
     expect(await screen.findByText('Yes')).toBeTruthy();
   });
 
-  it('ignores spaces and punctuation', async () => {
+  it('leaves dictated text alone while it is still arriving', async () => {
     render(<WordChecker />);
-    expect((await type(' d.og ')).value).toBe('DOG');
+    expect((await type('Play dog, D is')).value).toBe('Play dog, D is');
+    expect(await screen.findByText('Yes')).toBeTruthy();
+  });
+
+  it('scores a spoken play', async () => {
+    render(<WordChecker />);
+    await type('Play dog, D is double letter, triple word');
+    expect(await screen.findByText('Yes')).toBeTruthy();
+    expect(screen.getByText('21 points')).toBeTruthy();
+    expect(screen.getByLabelText('D, double letter')).toBeTruthy();
+  });
+
+  it('changes a letter bonus by tapping its tile', async () => {
+    render(<WordChecker />);
+    await type('dog');
+    fireEvent.click(await screen.findByLabelText('D, no bonus'));
+    expect(screen.getByText('7 points')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('D, double letter'));
+    expect(screen.getByText('9 points')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('D, triple letter'));
+    expect(screen.getByText('3 points')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('D, blank tile'));
+    expect(screen.getByText('5 points')).toBeTruthy();
+  });
+
+  it('changes the word bonus and the seven-tile bonus by tapping', async () => {
+    render(<WordChecker />);
+    await type('dog');
+    fireEvent.click(await screen.findByText('Word ×1'));
+    expect(screen.getByText('10 points')).toBeTruthy();
+    fireEvent.click(screen.getByText('Used all 7 tiles +50'));
+    expect(screen.getByText('60 points')).toBeTruthy();
+  });
+
+  it('says so when a spoken bonus could not be placed', async () => {
+    render(<WordChecker />);
+    await type('dog, X is double letter');
+    expect(await screen.findByText(/couldn't place a bonus/i)).toBeTruthy();
   });
 
   it('clears for the next word', async () => {

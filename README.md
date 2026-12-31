@@ -1,8 +1,9 @@
 # SKOREBORED
 
-A referee that sits beside the Scrabble board. Type a word and it says whether it's playable, even offline. Score is kept on paper, on purpose.
+A referee that sits beside the Scrabble board. Type a word, or say "Play dog, D is double letter" using the keyboard's microphone, and it says whether it's playable and what it's worth. Checking words works offline. Score is kept on paper, on purpose.
 
 - **Live app:** https://andyrizzuto.github.io/scrabble-scorer/ (on an iPad: Safari, Share, Add to Home Screen)
+- **Shorthand:** `wo(x3)rd(x2)` is a triple O and a double D. `word x3` is a triple word. `(x0)` marks a blank. Brackets are optional: `wox3rdx2`
 - **Final say:** the official dictionary is https://scrabble.merriam.com/. Every answer links to it.
 - **Built with** React, TypeScript, Vite and Tailwind CSS
 

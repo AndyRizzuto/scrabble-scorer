@@ -4,12 +4,6 @@ export const LETTER_VALUES = {
   U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10
 } as const;
 
-export const calculateWordValue = (word: string): number => {
-  return word.toUpperCase().split('').reduce((sum, letter) => {
-    return sum + (LETTER_VALUES[letter as keyof typeof LETTER_VALUES] || 0);
-  }, 0);
-};
-
 export const calculateBonusPoints = (
   word: string,
   letterMultipliers: number[],
@@ -21,7 +15,7 @@ export const calculateBonusPoints = (
   
   letters.forEach((letter, index) => {
     const letterValue = LETTER_VALUES[letter as keyof typeof LETTER_VALUES] || 0;
-    const multiplier = letterMultipliers[index] || 1;
+    const multiplier = letterMultipliers[index] ?? 1; // 0 is a blank tile
     totalWithLetterBonuses += letterValue * multiplier;
   });
   
