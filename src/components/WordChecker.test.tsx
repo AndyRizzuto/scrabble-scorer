@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import WordChecker from './WordChecker';
 
 const serveWords = () =>
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => 'cat\ndog\n' })));
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => 'cat\ndog\ndogs\nsat\n' })));
 
 const type = async (word: string) => {
   const box = await screen.findByLabelText('Word to check');
@@ -119,5 +119,57 @@ describe('WordChecker', () => {
     serveWords();
     fireEvent.click(retry);
     expect(await screen.findByLabelText('Word to check')).toBeTruthy();
+  });
+
+  it('adds up several words, with bonuses for each', async () => {
+    render(<WordChecker />);
+    await type('dogs + sat');
+    expect(await screen.findByText('Yes')).toBeTruthy();
+    expect(screen.getByText('9 points')).toBeTruthy();
+    const sat = within(screen.getByRole('group', { name: 'SAT' }));
+    fireEvent.click(sat.getByLabelText('S, no bonus'));
+    expect(screen.getByText('10 points')).toBeTruthy();
+    fireEvent.click(sat.getByText('Word ×1'));
+    expect(screen.getByText('14 points')).toBeTruthy();
+    fireEvent.click(screen.getByText('Used all 7 tiles +50'));
+    expect(screen.getByText('64 points')).toBeTruthy();
+  });
+
+  it('keeps tapped bonuses while another word is added', async () => {
+    render(<WordChecker />);
+    const box = await type('dogs');
+    fireEvent.click(await screen.findByLabelText('D, no bonus'));
+    fireEvent.click(screen.getByText('Used all 7 tiles +50'));
+    fireEvent.click(screen.getByText('+ Word'));
+    expect(box.value).toBe('dogs + ');
+    expect(document.activeElement).toBe(box);
+    await type('dogs + sat');
+    expect(screen.getByText('61 points')).toBeTruthy();
+    fireEvent.click(screen.getByText('Clear'));
+    await type('dogs');
+    expect(screen.getByText('6 points')).toBeTruthy();
+  });
+
+  it('names the word that is missing and gives no total', async () => {
+    render(<WordChecker />);
+    await type('dogs + zyx');
+    expect(await screen.findByText('ZYX is not in our list')).toBeTruthy();
+    expect(screen.queryByText('Yes')).toBeNull();
+    expect(screen.getByText('Check ZYX').getAttribute('href')).toBe('https://scrabble.merriam.com/finder/zyx');
+    fireEvent.click(screen.getByText('Allow ZYX'));
+    expect(await screen.findByText('Yes')).toBeTruthy();
+  });
+
+  it('shows what to say without losing the play', async () => {
+    render(<WordChecker />);
+    const box = await type('dog');
+    fireEvent.click(await screen.findByLabelText('D, no bonus'));
+    fireEvent.click(screen.getByLabelText('What you can say'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('“Play dogs, plus sat”')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(box.value).toBe('dog');
+    expect(screen.getByText('7 points')).toBeTruthy();
   });
 });

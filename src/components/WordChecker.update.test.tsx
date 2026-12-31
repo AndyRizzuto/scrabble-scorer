@@ -43,3 +43,15 @@ it('never interrupts a play, or typing right after Clear', async () => {
   await wait(2500);
   expect(reloadApp).toHaveBeenCalledTimes(1);
 });
+
+it('waits while the help is open', async () => {
+  render(<WordChecker />);
+  await wait(100);
+  fireEvent.click(screen.getByLabelText('What you can say'));
+  updateArrives();
+  await wait(60000);
+  expect(reloadApp).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText('Close'));
+  await wait(2500);
+  expect(reloadApp).toHaveBeenCalledTimes(1);
+});
