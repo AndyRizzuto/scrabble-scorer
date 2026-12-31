@@ -1,6 +1,7 @@
 import './src/index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import Version from './src/components/Version';
 import WordChecker from './src/components/WordChecker';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -11,5 +12,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       </h1>
       <WordChecker />
     </div>
+    <Version />
   </main>
 );
