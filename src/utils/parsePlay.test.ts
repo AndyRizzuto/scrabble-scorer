@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parsePlay } from './parsePlay';
+import { parsePlay, parsePlays } from './parsePlay';
+import { PHRASES, SHORTHAND } from './phrases';
 
 const word = (text: string) => parsePlay(text).word;
 const bonuses = (text: string) => parsePlay(text).letterMultipliers;
@@ -125,5 +126,66 @@ describe('parsePlay: typed shorthand', () => {
 
   it('leaves "all 7 tiles" alone', () => {
     expect(parsePlay('quizzed x2 all 7 tiles')).toMatchObject({ word: 'QUIZZED', wordMultiplier: 2, bingo: true, missed: false });
+  });
+});
+
+describe('parsePlays: several words', () => {
+  const words = (text: string) => parsePlays(text).map(p => p.word);
+
+  it.each([
+    ['dogs + sat', ['DOGS', 'SAT']],
+    ['dogs+sat+at', ['DOGS', 'SAT', 'AT']],
+    ['Play dogs, plus sat', ['DOGS', 'SAT']],
+    ['Play dogs. Plus, sat.', ['DOGS', 'SAT']],
+    ['dogs plus q i', ['DOGS', 'QI']],
+    ['is plus sat', ['IS', 'SAT']],
+    ['dogs + plus sat', ['DOGS', 'SAT']],
+    ['plus sat', ['SAT']],
+    ['dogs +', ['DOGS']],
+    ['dogs plus', ['DOGS']],
+    ['+ sat', ['SAT']],
+    ['dogs + + sat', ['DOGS', 'SAT']],
+    ['surplus', ['SURPLUS']],
+    ['dog', ['DOG']],
+    ['', ['']]
+  ])('%s', (text, expected) => expect(words(text)).toEqual(expected));
+
+  it.each([
+    ['plus', ['PLUS']],
+    ['Play plus', ['PLUS']],
+    ['play plus, P is double letter', ['PLUS']],
+    ['plus x2', ['PLUS']],
+    ['plus + sat', ['PLUS', 'SAT']],
+    ['dogs plus plus', ['DOGS', 'PLUS']]
+  ])('keeps PLUS as a word: %s', (text, expected) => expect(words(text)).toEqual(expected));
+
+  it('gives each word its own bonuses', () => {
+    expect(parsePlays('play dogs, S is double letter, plus sat, S is double letter, triple word')).toMatchObject([
+      { word: 'DOGS', letterMultipliers: [1, 1, 1, 2], wordMultiplier: 1, missed: false },
+      { word: 'SAT', letterMultipliers: [2, 1, 1], wordMultiplier: 3, missed: false }
+    ]);
+    expect(parsePlays('dogs(x2) x3 + s(x2)at')).toMatchObject([
+      { word: 'DOGS', letterMultipliers: [1, 1, 1, 2], wordMultiplier: 3 },
+      { word: 'SAT', letterMultipliers: [2, 1, 1], wordMultiplier: 1 }
+    ]);
+  });
+
+  it('hears "plus" before a bonus as part of the same word', () => {
+    expect(parsePlays('dog, D is double letter plus triple word')).toMatchObject([
+      { word: 'DOG', letterMultipliers: [2, 1, 1], wordMultiplier: 3, missed: false }
+    ]);
+    expect(parsePlays('dog, D is double letter, plus G is triple letter')).toMatchObject([
+      { word: 'DOG', letterMultipliers: [2, 1, 3], missed: false }
+    ]);
+    expect(parsePlays('dog + a double word')).toMatchObject([{ word: 'DOG', wordMultiplier: 2 }]);
+    expect(parsePlays('quizzed plus bingo')).toMatchObject([{ word: 'QUIZZED', bingo: true }]);
+  });
+});
+
+describe('the phrases in the help', () => {
+  it.each([...PHRASES, ...SHORTHAND])('$say', ({ say, means }) => {
+    const plays = parsePlays(say);
+    expect(plays).toHaveLength(means.length);
+    expect(plays).toMatchObject(means.map(m => ({ missed: false, ...m })));
   });
 });

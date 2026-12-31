@@ -181,3 +181,45 @@ export const parsePlay = (text: string): Play => {
     missed
   };
 };
+
+// "plus S is double letter" or "plus a triple word" adds a bonus to the same word, not another word
+const LETTER_NAME = `(?:[a-z]|letter|${Object.keys(LETTER_SOUNDS).join('|')})`;
+const BONUS_NEXT = new RegExp(
+  '^[\\s,]*(?:' +
+    [
+      '(?:an? |the )?(?:double|triple) (?:letter|word)s?\\b',
+      `(?:the )?(?:(?:${Object.keys(ORDINALS).join('|')}) )?${LETTER_NAME} (?:is|are|on|gets|has) (?:(?:on|a|the) )*(?:double|triple|blank)\\b`,
+      '(?:a )?blank [a-z]\\b',
+      '(?:used |using )?all (?:7|seven)\\b'
+    ].join('|') +
+    ')'
+);
+
+// What can follow PLUS when it's the word being played, as in "play plus, P is double letter"
+const isPlusTheWord = (after: string) => {
+  const next = after.trimStart();
+  return !/^[\s.?!]*[a-z(]/.test(next) || AFTER_WORD.has(next.match(/^[a-z]+/)?.[0] ?? '') || BONUS_NEXT.test(next) || /^\(?x ?\d/.test(next);
+};
+
+// One play can make several words: "dogs + sat" or "play dogs, plus sat"
+export const parsePlays = (text: string): Play[] => {
+  const segments = [''];
+  const lower = text.toLowerCase();
+  let from = 0;
+  for (const match of lower.matchAll(/\+|\bplus\b/g)) {
+    const last = segments.length - 1;
+    const after = lower.slice(match.index + match[0].length);
+    segments[last] += lower.slice(from, match.index);
+    from = match.index + match[0].length;
+
+    const spoken = match[0] === 'plus';
+    const hasWord = tokenize(segments[last]).some(token => token !== ',' && !LEAD_INS.has(token));
+    if (spoken && !hasWord && isPlusTheWord(after)) segments[last] += 'plus';
+    else if (hasWord && (BONUS_NEXT.test(after) || (spoken && /^[\s,]*bingo\b/.test(after)))) segments[last] += ' , ';
+    else segments.push('');
+  }
+  segments[segments.length - 1] += lower.slice(from);
+
+  const plays = segments.map(parsePlay).filter(play => play.word);
+  return plays.length ? plays : [parsePlay('')];
+};

@@ -12,12 +12,13 @@
 - [x] Bonus squares, blanks and words longer than 7 letters
 - [x] A +50 button for using all seven tiles (a 7-letter word isn't always a bingo)
 - [x] Typed shorthand: `wo(x3)rd(x2)` for letters, `word x3` for the word
-- [ ] Add up several words made in one play
+- [x] Add up several words made in one play: `dogs + sat`, or say "plus"
 
 ## 3. Say the play
 - [x] Understand "play dog, D is double letter"
 - [x] Use the iPad keyboard's microphone; web speech is unreliable in home-screen apps
 - [x] Always show the result as tiles that can be tapped to fix
+- [x] A ? button that lists what to say
 - [ ] Try it with real voices on the iPad, and add the phrases it gets wrong to `parsePlay.test.ts`
 
 ## 4. Camera, only if voice isn't enough
