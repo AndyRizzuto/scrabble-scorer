@@ -8,10 +8,11 @@ export default defineConfig({
   base: '/scrabble-scorer/',
   // Set base for GitHub Pages deployment
   plugins: [react(), VitePWA({
-    // Updates download in the background and apply the next time the app opens
+    // Updates download in the background, then src/utils/appUpdate.ts reloads the app when it's idle
     registerType: 'autoUpdate',
     injectRegister: 'script-defer',
-    workbox: { globPatterns: ['**/*.{js,css,html,svg,png,txt}'], globIgnores: ['404.html'] },
+    // Without skipWaiting an update waits until every open tab is closed
+    workbox: { skipWaiting: true, globPatterns: ['**/*.{js,css,html,svg,png,txt}'], globIgnores: ['404.html'] },
     manifest: {
       id: '/scrabble-scorer/',
       name: 'SKOREBORED',

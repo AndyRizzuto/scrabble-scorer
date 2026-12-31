@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { reloadApp, watchForUpdate } from '../utils/appUpdate';
 import { allowedWords, allowWord, disallowWord, loadWords, lookupUrl } from '../utils/dictionary';
 import { parsePlay } from '../utils/parsePlay';
 import { calculateBonusPoints } from '../utils/scoring';
 
 // How long to wait after the last letter before saying no
 const TYPING_PAUSE_MS = 600;
+// How long the box must be empty before switching to a new version
+const UPDATE_IDLE_MS = 2000;
 
 const TILE_STYLES: Record<number, { name: string; label: string; colors: string }> = {
   1: { name: 'no bonus', label: '', colors: 'bg-amber-50 border-amber-300 text-gray-900' },
@@ -20,6 +23,7 @@ const WordChecker: React.FC = () => {
   const [text, setText] = useState('');
   const [play, setPlay] = useState(() => parsePlay(''));
   const [paused, setPaused] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -27,6 +31,13 @@ const WordChecker: React.FC = () => {
     loadWords().then(setWords, () => setFailed(true));
   }, []);
   useEffect(load, [load]);
+
+  useEffect(() => watchForUpdate(() => setUpdateReady(true)), []);
+  useEffect(() => {
+    if (!updateReady || text) return;
+    const timer = setTimeout(reloadApp, UPDATE_IDLE_MS);
+    return () => clearTimeout(timer);
+  }, [updateReady, text]);
 
   useEffect(() => {
     const timer = setTimeout(() => setPaused(true), TYPING_PAUSE_MS);
@@ -76,8 +87,8 @@ const WordChecker: React.FC = () => {
   const points = calculateBonusPoints(word, letterMultipliers, wordMultiplier, bingo);
 
   return (
-    <div className="space-y-6">
-      <div className="flex gap-3">
+    <div className="space-y-3 sm:space-y-6">
+      <div className="flex gap-2 sm:gap-3">
         <input
           ref={inputRef}
           aria-label="Word to check"
@@ -90,16 +101,16 @@ const WordChecker: React.FC = () => {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="done"
-          className={`min-w-0 flex-1 px-5 py-4 ${/[^a-z]/i.test(text.trim()) ? 'text-xl' : 'text-3xl sm:text-5xl font-bold tracking-widest uppercase placeholder:normal-case'} rounded-xl border-2 border-gray-300 focus:border-blue-500 focus:outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400`}
+          className={`min-w-0 flex-1 px-4 py-2 sm:px-5 sm:py-4 ${/[^a-z]/i.test(text.trim()) ? 'text-xl' : 'text-3xl sm:text-5xl font-bold tracking-widest uppercase placeholder:normal-case'} rounded-xl border-2 border-gray-300 focus:border-blue-500 focus:outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400`}
         />
-        <button onClick={clear} className="px-6 rounded-xl bg-gray-200 text-gray-800 text-xl font-medium active:bg-gray-300">
+        <button onClick={clear} className="px-4 sm:px-6 rounded-xl bg-gray-200 text-gray-800 text-lg sm:text-xl font-medium active:bg-gray-300">
           Clear
         </button>
       </div>
 
       <div
         aria-live="polite"
-        className={`min-h-[18rem] rounded-2xl flex flex-col items-center justify-center gap-4 p-6 text-center ${
+        className={`min-h-[4.5rem] sm:min-h-[8rem] rounded-2xl flex flex-col items-center justify-center gap-2 sm:gap-4 p-3 sm:p-6 text-center ${
           verdict === 'yes' ? 'bg-green-600 text-white' : verdict === 'no' ? 'bg-amber-100 text-amber-900' : 'bg-gray-50 text-gray-500'
         }`}
       >
@@ -115,8 +126,10 @@ const WordChecker: React.FC = () => {
         )}
         {verdict === 'yes' && (
           <>
-            <p className="text-7xl sm:text-8xl font-extrabold">Yes</p>
-            <p className="text-4xl font-bold">{points} {points === 1 ? 'point' : 'points'}</p>
+            <div className="flex items-baseline justify-center gap-4 sm:gap-8">
+              <p className="text-4xl sm:text-7xl font-extrabold">Yes</p>
+              <p className="text-3xl sm:text-5xl font-bold">{points} {points === 1 ? 'point' : 'points'}</p>
+            </div>
             {allowedWords().includes(word) && (
               <p className="text-lg">
                 Allowed by you.{' '}
@@ -127,18 +140,18 @@ const WordChecker: React.FC = () => {
         )}
         {verdict === 'no' && (
           <>
-            <p className="text-4xl sm:text-5xl font-extrabold">Not in our list</p>
-            <p className="text-lg">Merriam-Webster has the final say.</p>
-            <div className="flex flex-wrap justify-center gap-3">
+            <p className="text-2xl sm:text-5xl font-extrabold">Not in our list</p>
+            <p className="sm:text-lg">Merriam-Webster has the final say.</p>
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
               <a
                 href={lookupUrl(word)}
                 target="_blank"
                 rel="noreferrer"
-                className="px-6 py-3 rounded-xl bg-amber-900 text-white text-lg font-medium"
+                className="px-4 py-2 sm:px-6 sm:py-3 rounded-xl bg-amber-900 text-white sm:text-lg font-medium"
               >
                 Check Merriam-Webster
               </a>
-              <button onClick={() => setAllowed(true)} className="px-6 py-3 rounded-xl border-2 border-amber-900 text-lg font-medium">
+              <button onClick={() => setAllowed(true)} className="px-4 py-2 sm:px-6 sm:py-3 rounded-xl border-2 border-amber-900 sm:text-lg font-medium">
                 Allow this word
               </button>
             </div>
@@ -147,11 +160,12 @@ const WordChecker: React.FC = () => {
       </div>
 
       {verdict && (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
+          <p className="text-center text-sm sm:text-base text-gray-600">Tap a tile for double, triple or blank.</p>
           {missed && paused && (
             <p className="text-center text-lg text-amber-800">I couldn't place a bonus. Tap a tile to set it.</p>
           )}
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-1 sm:gap-2">
             {[...word].map((letter, i) => {
               const { name, label, colors } = TILE_STYLES[letterMultipliers[i]];
               return (
@@ -159,30 +173,29 @@ const WordChecker: React.FC = () => {
                   key={i}
                   onClick={() => cycleLetter(i)}
                   aria-label={`${letter}, ${name}`}
-                  className={`w-14 h-[4.5rem] sm:w-16 sm:h-20 rounded-lg border-2 flex flex-col items-center justify-center touch-manipulation ${colors}`}
+                  className={`flex-1 min-w-[2rem] max-w-[3.25rem] h-14 sm:flex-none sm:w-16 sm:max-w-none sm:h-20 rounded-lg border-2 flex flex-col items-center justify-center touch-manipulation ${colors}`}
                 >
-                  <span className="text-3xl font-bold leading-none">{letter}</span>
-                  <span className="text-sm h-5">{label}</span>
+                  <span className="text-2xl sm:text-3xl font-bold leading-none">{letter}</span>
+                  <span className="text-xs sm:text-sm h-4 sm:h-5">{label}</span>
                 </button>
               );
             })}
           </div>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
             <button
               onClick={() => setPlay({ ...play, wordMultiplier: wordMultiplier === 1 ? 2 : wordMultiplier === 2 ? 3 : 1 })}
-              className={`px-6 py-3 rounded-xl text-lg font-medium touch-manipulation ${wordMultiplier > 1 ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-800'}`}
+              className={`px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl sm:text-lg font-medium touch-manipulation ${wordMultiplier > 1 ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-800'}`}
             >
               Word ×{wordMultiplier}
             </button>
             <button
               onClick={() => setPlay({ ...play, bingo: !bingo })}
               aria-pressed={bingo}
-              className={`px-6 py-3 rounded-xl text-lg font-medium touch-manipulation ${bingo ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-800'}`}
+              className={`px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl sm:text-lg font-medium touch-manipulation ${bingo ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-800'}`}
             >
               Used all 7 tiles +50
             </button>
           </div>
-          <p className="text-center text-gray-600">Tap a tile for double, triple or blank.</p>
         </div>
       )}
 
