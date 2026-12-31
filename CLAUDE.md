@@ -12,6 +12,7 @@ SKOREBORED is a referee for family Scrabble games, used on an iPad beside the bo
 - `main.tsx` renders `src/components/WordChecker.tsx`, the whole app
 - `src/utils/dictionary.ts` loads `public/words.txt`, adds newer words and stores the ones players allow
 - `src/utils/parsePlay.ts` turns typed or dictated text into a word and its bonuses. It must set `missed` rather than guess wrongly in silence
+- `src/utils/appUpdate.ts` notices new versions. The app reloads itself only when the box has been empty for 2 seconds
 - `src/utils/scoring.ts` has letter values and bonus maths
 - Tailwind is v3, not v4. `vite.config.ts` sets the GitHub Pages base path and offline caching
 - Tests use Vitest and Testing Library, and sit next to the code they cover

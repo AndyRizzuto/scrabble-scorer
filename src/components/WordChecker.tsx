@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { reloadApp, watchForUpdate } from '../utils/appUpdate';
 import { allowedWords, allowWord, disallowWord, loadWords, lookupUrl } from '../utils/dictionary';
 import { parsePlay } from '../utils/parsePlay';
 import { calculateBonusPoints } from '../utils/scoring';
 
 // How long to wait after the last letter before saying no
 const TYPING_PAUSE_MS = 600;
+// How long the box must be empty before switching to a new version
+const UPDATE_IDLE_MS = 2000;
 
 const TILE_STYLES: Record<number, { name: string; label: string; colors: string }> = {
   1: { name: 'no bonus', label: '', colors: 'bg-amber-50 border-amber-300 text-gray-900' },
@@ -20,6 +23,7 @@ const WordChecker: React.FC = () => {
   const [text, setText] = useState('');
   const [play, setPlay] = useState(() => parsePlay(''));
   const [paused, setPaused] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -27,6 +31,13 @@ const WordChecker: React.FC = () => {
     loadWords().then(setWords, () => setFailed(true));
   }, []);
   useEffect(load, [load]);
+
+  useEffect(() => watchForUpdate(() => setUpdateReady(true)), []);
+  useEffect(() => {
+    if (!updateReady || text) return;
+    const timer = setTimeout(reloadApp, UPDATE_IDLE_MS);
+    return () => clearTimeout(timer);
+  }, [updateReady, text]);
 
   useEffect(() => {
     const timer = setTimeout(() => setPaused(true), TYPING_PAUSE_MS);
